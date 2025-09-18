@@ -41,6 +41,8 @@ import tuwien.auto.calimero.KNXFormatException;
 import tuwien.auto.calimero.datapoint.DatapointMap;
 import tuwien.auto.calimero.datapoint.DatapointModel;
 import tuwien.auto.calimero.datapoint.StateDP;
+import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.servlet.ServletContextHandler;
 
 /**
  *
@@ -49,7 +51,16 @@ import tuwien.auto.calimero.datapoint.StateDP;
 public class NewMain {
 
     @Argument(alias = "g", description = "KNX tunnel device")
-    private static String KNXIPGateway = "10.2.215.62";
+    private static String KNXIPGateway = "192.168.178.1";
+
+    @Argument(alias = "m", description = "Listen on KNX Multicast IP")
+    private static boolean KNXMulticast = false;
+
+    @Argument(alias = "i", description = "Interface for Multicast")
+    private static String KNXMulticastInterface = "ifc0";
+
+    @Argument(alias = "a", description = "KNX Address for Multicast")
+    private static String KNXMulticastAddress = "1.1.1";
 
     @Argument(alias = "j", description = "jdbcurl")
     private static String jdbcUrl = "jdbc:mysql://localhost:3306/knx_test_db";
@@ -58,21 +69,26 @@ public class NewMain {
     private static String jdbcClass = "com.mysql.jdbc.Driver";
 
     @Argument(alias = "u", description = "user to connect to db")
-    private static String dbUser = "root";
+    private static String dbUser = "testUser";
 
     @Argument(alias = "p", description = "db password")
-    private static String dbPassword = "";
+    private static String dbPassword = "testPassw0rt";
 
     @Argument(alias = "f", description = "file to read group addresses (csv format)")
-    private static String gaFile = "ga.csv";
+    private static String gaFile = "/etc/knx-logger/ga.csv";
 
     @Argument(alias = "cs", description = "Characterset of group addresses file (UTF-8)")
-    private static String characterSetGaFile = "UTF-8";
+    private static String characterSetGaFile = "ISO-8859-1";
 
     // FIXME: implement me!
     @Argument(alias = "d", description = "enable debug")
     private static boolean debug = false;
 
+    @Argument(alias = "hp", description = "http port (default 8980)")
+    private static String strHttpPort = "8980";
+    private static int numHttpPort;
+
+    private static Server jetty;
     private static final Logger logger = LoggerFactory.getLogger(NewMain.class);
     private static final ConcurrentLinkedQueue<KNXEvent> queue = new ConcurrentLinkedQueue<>();
     private static final DatapointModel<StateDP> datapoints = new DatapointMap<>();
@@ -81,6 +97,8 @@ public class NewMain {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+        //String strHttpPort = 8989;
+        numHttpPort = Integer.parseInt(strHttpPort);
 
         List<String> unparsed = Args.parseOrExit(NewMain.class, args);
         try {
@@ -140,7 +158,12 @@ public class NewMain {
 
         // setup communication ConcurrentLinkedQueue
         // setup thread for groupMonitor and run it
-        Thread tGroupMonitor = new Thread(new GroupMonitor(KNXIPGateway, queue, datapoints));
+        Thread tGroupMonitor;
+        if (KNXMulticast) {
+            tGroupMonitor = new Thread(new GroupMonitorMulticast(KNXMulticastInterface, KNXMulticastAddress, queue, datapoints));
+        } else {
+            tGroupMonitor = new Thread(new GroupMonitorTunnel(KNXIPGateway, queue, datapoints));
+        }
         tGroupMonitor.setDaemon(true);
         tGroupMonitor.setName("GroupMonitor");
         tGroupMonitor.start();
@@ -153,6 +176,7 @@ public class NewMain {
         tDBWriter.run();
         logger.debug("DBWriter started");
 
+        startJetty();
     }
 
     private static void addDP(String ga, String desc, String dpst) throws KNXFormatException {
@@ -177,5 +201,28 @@ public class NewMain {
             default:
                 logger.warn("ignoring ga: {} desc: {} dpst: {}", ga, desc, dpst);
         }
+    }
+
+    private static void startJetty() {
+        try {
+
+            jetty = new Server(numHttpPort);
+
+            ServletContextHandler context = new ServletContextHandler(ServletContextHandler.SESSIONS);
+            context.setContextPath("/");
+
+            jetty.setHandler(context);
+
+            ServletSearch.setDbConfig(jdbcClass, jdbcUrl, dbUser, dbPassword);
+            
+            context.addServlet(ServletRoot.class, "/");
+            context.addServlet(ServletSearch.class, "/search");
+
+            jetty.start();
+
+        } catch (Exception e) {
+            logger.warn("Jetty not started: {}", e.toString());
+        }
+        logger.debug("Jetty started");
     }
 }
