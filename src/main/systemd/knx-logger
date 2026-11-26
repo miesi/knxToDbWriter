@@ -8,7 +8,7 @@
 #           eth0. 1.1.250 is the individual address of the service. Use an
 #           address that no device in the installation uses.
 # -j        JDBC URL. MariaDB Connector/J 4 uses TLS by default. A server
-#           without TLS needs sslMode=disable.
+#           without TLS must have sslMode=disable.
 # -u -pf    Database user. The password is in the first line of the file.
 #           Make the file: install -m 0600 /dev/null /etc/knx-logger/db.password
 # -f -cs    ETS group address export and its character set

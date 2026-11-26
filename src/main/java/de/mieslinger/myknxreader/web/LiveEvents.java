@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 /**
  * Sends each telegram with a value to all open live connections (Server-Sent
  * Events, GET /api/events). Each connection has its own queue. A connection
- * that does not read fast enough loses its queue and closes. The browser then
+ * that does not read fast enough gets an empty queue and closes. The browser then
  * connects again (EventSource does this automatically).
  */
 public final class LiveEvents implements Consumer<Telegram> {

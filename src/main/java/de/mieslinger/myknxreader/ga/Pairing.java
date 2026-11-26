@@ -24,7 +24,7 @@ import tuwien.auto.calimero.GroupAddress;
  * oben".
  * <p>
  * The comparison is case-sensitive. Each address that is not part of a pair
- * gets one or more reasons. The web page "Nicht konform" shows these
+ * gets one or more causes. The web page "Nicht konform" shows these
  * addresses.
  */
 public final class Pairing {
@@ -35,7 +35,7 @@ public final class Pairing {
     public static final String STATUS_SUFFIX = " - Status";
 
     /**
-     * The reasons why an address is not part of a pair. The texts are German
+     * The causes why an address is not part of a pair. The texts are German
      * because the web pages show them.
      */
     public enum Reason {
@@ -83,7 +83,7 @@ public final class Pairing {
      * An address that is not part of a pair.
      *
      * @param entry the address
-     * @param reasons one or more reasons
+     * @param reasons one or more causes
      */
     public record NonConformant(GaEntry entry, Set<Reason> reasons) {
 
@@ -193,7 +193,7 @@ public final class Pairing {
                 add(reasons, t, t.hasDpt() ? Reason.PARTNER_WITHOUT_DPT : Reason.NO_DPT);
             }
             // Addresses with a suffix but without a datapoint type get this
-            // reason in addition to the reason above.
+            // cause in addition to the cause above.
             for (GaEntry e : sw) {
                 if (!e.hasDpt()) {
                     add(reasons, e, Reason.NO_DPT);

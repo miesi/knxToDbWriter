@@ -32,11 +32,11 @@ import tuwien.auto.calimero.GroupAddress;
 import tuwien.auto.calimero.IndividualAddress;
 
 /**
- * The full path with real KNXnet/IP routing (multicast 224.0.23.12) on the
+ * The full path with KNXnet/IP routing (multicast 224.0.23.12) on the
  * loopback interface: knx-send sends, the service receives. A second
  * Calimero link receives the telegrams that the service sends after a PUT.
  * <p>
- * The test needs a loopback interface with multicast (macOS: lo0, Linux:
+ * For this test, a loopback interface with multicast is necessary (macOS: lo0, Linux:
  * lo). Without it, the test is skipped.
  */
 class MulticastIT {

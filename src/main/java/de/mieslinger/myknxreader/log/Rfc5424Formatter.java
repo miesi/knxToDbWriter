@@ -21,7 +21,7 @@ import java.util.logging.LogRecord;
  * The STRUCTURED-DATA field is always "-" (NILVALUE). The MSG field contains
  * key=value pairs (see {@link Kv}). A message without pairs gets the format
  * msg="text". An exception adds the keys "exception" and "stack". The stack
- * trace stays on the same line, so that one record is always one line.
+ * trace stays on the same line. Thus one record is always one line.
  */
 public final class Rfc5424Formatter extends Formatter {
 
@@ -98,7 +98,7 @@ public final class Rfc5424Formatter extends Formatter {
     }
 
     /**
-     * Converts a java.util.logging level to a syslog severity (RFC 5424, table
+     * Changes a java.util.logging level to a syslog severity (RFC 5424, table
      * 2).
      *
      * @param level the level

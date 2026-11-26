@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts datapoint types from the ETS notation to the KNX notation.
+ * Changes datapoint types from the ETS notation to the KNX notation.
  * <p>
  * ETS: "DPST-9-8" (main number and subtype), "DPT-9" (main number only).
  * KNX and Calimero: "9.008".
@@ -34,8 +34,8 @@ public final class DptIds {
     }
 
     /**
-     * Converts the ETS text. ETS can write more than one type, separated by a
-     * comma. This method uses the first type.
+     * Changes the ETS text. ETS can write more than one type, with a comma
+     * between the types. This method uses the first type.
      *
      * @param ets the text from the ETS export, can be null or empty
      * @return the result, or null if the text is empty or has an unknown

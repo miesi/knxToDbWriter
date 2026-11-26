@@ -21,7 +21,7 @@ import tuwien.auto.calimero.GroupAddress;
  * null if the ETS export has no datapoint type
  * @param subtypeKnown false if the ETS export has only the main number (for
  * example "DPT-9"). Then dptId contains the subtype 001 and the unit of that
- * subtype is possibly wrong.
+ * subtype is possibly incorrect.
  */
 public record GaEntry(GroupAddress address, String mainGroup, String middleGroup, String name,
         String description, String dpst, String dptId, boolean subtypeKnown) {
@@ -49,7 +49,7 @@ public record GaEntry(GroupAddress address, String mainGroup, String middleGroup
     }
 
     /**
-     * Returns the name in the format of version 1.x: main group, middle group,
+     * Gives the name in the format of version 1.x: main group, middle group,
      * name and description with "-" between them. The column dst_desc of the
      * table knx_log contains this text.
      *

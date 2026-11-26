@@ -39,9 +39,9 @@ import tuwien.auto.calimero.dptxlator.DPTXlator;
  * knx-send -g 192.168.178.1 -t 1.001 -r 1/0/10
  * </pre> With multicast (-m), the option -a sets the source address. Thus one
  * call can simulate a device. With the tunnel (-g), the KNX IP interface sets
- * the source address, and the telegram goes to the real bus.
+ * the source address, and the telegram goes to the KNX bus of the house.
  * <p>
- * Exit codes: 0 sent (or response received), 1 wrong arguments or value, 2
+ * Exit codes: 0 sent (or response received), 1 incorrect arguments or value, 2
  * no response, 3 connection error.
  */
 public final class KnxSend {
@@ -95,7 +95,7 @@ public final class KnxSend {
     }
 
     /**
-     * Runs the tool. The tests call this method.
+     * Starts the tool. The tests use this method.
      *
      * @param args the command line
      * @param out the output for the result

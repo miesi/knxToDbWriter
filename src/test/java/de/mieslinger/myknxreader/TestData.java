@@ -16,7 +16,8 @@ import java.nio.file.Path;
 
 /**
  * The synthetic group address file src/test/resources/ga-sample.csv. It has
- * the format of the ETS export (ISO-8859-1, CRLF) and contains no real data.
+ * the format of the ETS export (ISO-8859-1, CRLF) and contains no data of a
+ * house.
  * <p>
  * Content: 32 group addresses, 30 with a datapoint type, 4 switch/status
  * pairs (EG Diele, EG Küche, EG Wohnen dimmer, OG Diele), 24 addresses that

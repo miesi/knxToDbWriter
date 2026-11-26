@@ -13,17 +13,17 @@ StartLimitBurst=5
 [Service]
 Type=simple
 # KNX_LOGGER_OPTS and JAVA_OPTS. The values must not contain spaces, because
-# systemd splits $VAR at spaces and ignores quotes in the value.
+# systemd divides $VAR at spaces and ignores quotation marks in the value.
 EnvironmentFile=/etc/sysconfig/knx-logger
 ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/knx-logger/knx-logger.jar $KNX_LOGGER_OPTS
-# The service stops when the KNX connection is lost. systemd starts it again.
+# The service stops when the KNX connection closes. systemd starts it again.
 Restart=always
 RestartSec=5
 # The log lines have the format of RFC 5424 and start with <PRI>. Keep the
 # line as it is (journald removes a <N> prefix if this option is true).
 SyslogLevelPrefix=false
-# The service writes no files. These options do not need changes in the
-# configuration.
+# The service writes no files. These options do not make changes to the
+# configuration necessary.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full

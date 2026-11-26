@@ -20,7 +20,7 @@ import java.util.List;
  * knx.test.jdbc.url, knx.test.jdbc.user and knx.test.jdbc.password (pom.xml)
  * give the connection data.
  * <p>
- * CAUTION: {@link #reset()} deletes all tables in the database. The database
+ * CAUTION: {@link #reset()} removes all tables in the database. The database
  * name must contain "test".
  */
 public final class TestDb {
@@ -51,7 +51,7 @@ public final class TestDb {
     }
 
     /**
-     * Deletes all tables in the test database. Stops the test if the
+     * Removes all tables in the test database. Stops the test if the
      * database is not available or the name does not contain "test".
      */
     public static void reset() {
@@ -81,7 +81,7 @@ public final class TestDb {
     }
 
     /**
-     * Runs SQL statements.
+     * Does SQL statements.
      *
      * @param sql the statements
      */

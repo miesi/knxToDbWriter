@@ -74,7 +74,7 @@ public final class KnxLogger {
      * @param cfg the configuration
      * @return the bus (not started)
      * @throws SocketException if the network interface is not readable
-     * @throws KNXFormatException if the individual address has a wrong format
+     * @throws KNXFormatException if the individual address has an incorrect format
      */
     static KnxBus createBus(Config cfg) throws SocketException, KNXFormatException {
         if (cfg.multicast) {

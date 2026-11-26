@@ -197,7 +197,7 @@ public final class KnxLoggerService implements AutoCloseable {
     }
 
     /**
-     * Blocks until the service stops.
+     * Waits until the service stops.
      *
      * @throws InterruptedException if the thread is interrupted
      */

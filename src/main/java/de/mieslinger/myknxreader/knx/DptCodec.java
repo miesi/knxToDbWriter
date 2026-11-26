@@ -16,11 +16,11 @@ import tuwien.auto.calimero.dptxlator.DPTXlatorBoolean;
 import tuwien.auto.calimero.dptxlator.TranslatorTypes;
 
 /**
- * Converts the data of a telegram to a value and a value to the data of a
+ * Changes the data of a telegram to a value and a value to the data of a
  * telegram. Calimero does the conversion. This class formats the numbers.
  * <p>
  * Why this class formats the numbers: Calimero uses the locale of the JVM
- * ("23,1 %", "4.000 K") and does not round the result of a 2-byte float
+ * ("23,1 %", "4.000 K") and does not decrease the decimals of a 2-byte float
  * ("249.92000000000002 ppm"). This class always uses a period as decimal
  * separator, no group separator, and the applicable number of decimals.
  * <p>
@@ -41,7 +41,7 @@ public final class DptCodec {
     }
 
     /**
-     * Converts the data of a telegram with the datapoint type of the entry.
+     * Changes the data of a telegram with the datapoint type of the entry.
      *
      * @param entry the group address, can be null for an address that is not
      * in the ETS export
@@ -57,11 +57,11 @@ public final class DptCodec {
     }
 
     /**
-     * Converts the data of a telegram.
+     * Changes the data of a telegram.
      *
      * @param dptId the datapoint type, for example "9.008"
      * @param withUnit false if the subtype is not known and the unit is
-     * possibly wrong. Then the formatted value has no unit.
+     * possibly incorrect. Then the formatted value has no unit.
      * @param asdu the data of the telegram
      * @return the value. If the conversion fails, the value contains the data
      * as hexadecimal text.
@@ -72,7 +72,7 @@ public final class DptCodec {
         try {
             t = TranslatorTypes.createTranslator(dptId, asdu);
         } catch (KNXException | RuntimeException e) {
-            // No translator for this type, or the data has the wrong length.
+            // No translator for this type, or the data has an incorrect length.
             return raw(dptId, asdu);
         }
         int main = DptIds.mainNumber(dptId);
@@ -134,7 +134,7 @@ public final class DptCodec {
     }
 
     /**
-     * Makes a Long for an integer and a BigDecimal without trailing zeros for
+     * Makes a Long for an integer and a BigDecimal without zero digits at the end for
      * all other numbers. Thus the JSON contains 781 and 21.5, not 781.0 and
      * 21.50.
      */
@@ -157,7 +157,7 @@ public final class DptCodec {
     }
 
     /**
-     * Converts a value from JSON (PUT /api/ga/...) to the data of a telegram.
+     * Changes a value from JSON (PUT /api/ga/...) to the data of a telegram.
      *
      * @param dptId the datapoint type of the group address
      * @param value a Boolean, a Number or a String
@@ -198,7 +198,7 @@ public final class DptCodec {
     }
 
     /**
-     * Converts a value from the command line to the data of a telegram. A
+     * Changes a value from the command line to the data of a telegram. A
      * number on the command line becomes a number.
      *
      * @param dptId the datapoint type
@@ -220,7 +220,7 @@ public final class DptCodec {
     /**
      * Makes a value from a text in the column "value" of the table knx_log.
      * Version 1.x did not keep the data of the telegram. The cache uses this
-     * method for old rows.
+     * method for the rows of version 1.x.
      *
      * @param dptId the datapoint type
      * @param withUnit see {@link #decode(String, boolean, byte[])}

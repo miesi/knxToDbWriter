@@ -73,7 +73,7 @@ class PairingTest {
 
     @Test
     void statusWithoutSwitch() {
-        // "Bad" has no suffix, so "Bad - Status" has no partner.
+        // "Bad" has no suffix. Thus "Bad - Status" has no partner.
         assertEquals(Set.of(Pairing.Reason.STATUS_WITHOUT_SWITCH), reasons(1, 0, 6));
     }
 

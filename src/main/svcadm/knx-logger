@@ -40,9 +40,9 @@ fi
 
 case "$1" in
 'start')
-    # The JVM runs in the background. SMF watches the process contract
+    # The JVM operates in the background. SMF monitors the process contract
     # (duration=contract). The service stops when the KNX connection is
-    # lost, and SMF starts it again.
+    # closed, and SMF starts it again.
     $JAVA $JAVA_OPTS -jar $JAR $KNX_LOGGER_OPTS &
     ;;
 

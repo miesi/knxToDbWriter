@@ -26,13 +26,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Writes the telegrams into the database. A dedicated thread does the work,
- * so that a slow or unavailable database does not stop the KNX receiver.
+ * Thus a slow or unavailable database does not stop the KNX receiver.
  * <p>
  * If the database is not available, the telegrams stay in the queue (a
  * maximum of {@value #QUEUE_CAPACITY}). The writer tries to connect again
  * each 30 seconds.
  * <p>
- * One time each hour, the writer deletes the rows of knx_log that are older
+ * One time each hour, the writer removes the rows of knx_log that are older
  * than the retention time.
  */
 public final class DbWriter implements Runnable, Consumer<Telegram> {
@@ -203,7 +203,7 @@ public final class DbWriter implements Runnable, Consumer<Telegram> {
     }
 
     /**
-     * Deletes the rows of knx_log that are older than the retention time.
+     * Removes the rows of knx_log that are older than the retention time.
      */
     private void cleanup() throws InterruptedException {
         nextCleanup = Instant.now().plus(CLEANUP_INTERVAL);
@@ -230,7 +230,7 @@ public final class DbWriter implements Runnable, Consumer<Telegram> {
     }
 
     /**
-     * Opens the connection if necessary. Blocks until the connection is
+     * Opens the connection if necessary. Waits until the connection is
      * available or the writer stops.
      */
     private void ensureConnection() throws InterruptedException {
@@ -305,7 +305,7 @@ public final class DbWriter implements Runnable, Consumer<Telegram> {
     }
 
     /**
-     * Runs the cleanup at the next opportunity. The tests use this method.
+     * Starts the cleanup in the next loop of the writer. The tests use this method.
      */
     public void cleanupNow() {
         nextCleanup = Instant.EPOCH;

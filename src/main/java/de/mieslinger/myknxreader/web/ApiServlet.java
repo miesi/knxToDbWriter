@@ -33,7 +33,7 @@ import tuwien.auto.calimero.IndividualAddress;
 import tuwien.auto.calimero.dptxlator.DPTXlator;
 
 /**
- * The REST API under /api.
+ * The REST API in /api.
  * <ul>
  * <li>GET /api/ga: all group addresses with their last values</li>
  * <li>GET /api/ga/1 and GET /api/ga/1/0: the addresses of a main group or a
@@ -188,7 +188,7 @@ public final class ApiServlet extends HttpServlet {
     }
 
     /**
-     * Converts a JSON value to Boolean, Number or String.
+     * Changes a JSON value to Boolean, Number or String.
      */
     private static Object toJava(JsonNode n) {
         if (n.isBoolean()) {

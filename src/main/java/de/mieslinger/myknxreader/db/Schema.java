@@ -20,7 +20,7 @@ import tuwien.auto.calimero.GroupAddress;
  * <p>
  * Tables:
  * <ul>
- * <li>knx_log: one row for each telegram. The service deletes rows that are
+ * <li>knx_log: one row for each telegram. The service removes rows that are
  * older than the retention time.</li>
  * <li>data_&lt;ga&gt;_&lt;dpt&gt;: one table for each group address with a
  * numeric datapoint type (5, 6, 7, 8, 9, 12, 13, 14), for example
@@ -116,7 +116,7 @@ public final class Schema {
      * The update adds the columns ev_type and asdu (instant operation, no
      * copy of the table) and the indexes dst_ts and src_ts (online
      * operation). The index operation reads the full table one time. On a
-     * large table, this can take some minutes.
+     * large table, this can continue for some minutes.
      *
      * @param db the connection data
      * @throws SQLException if a statement fails

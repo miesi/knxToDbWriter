@@ -10,8 +10,9 @@ package de.mieslinger.myknxreader.log;
  * Each message starts with msg="text". The other pairs follow. Example:
  * {@code msg="Connected to the database." url=jdbc:mariadb://localhost/knx}
  * <p>
- * A value gets quotes when it contains a space, a quote, an equal sign or a
- * control character. A backslash and a quote in a value get a backslash in
+ * A value gets quotation marks when it contains a space, a quotation mark, an
+ * equal sign or a control character. A backslash and a quotation mark in a
+ * value get a backslash in
  * front of them.
  */
 public final class Kv {
@@ -55,7 +56,7 @@ public final class Kv {
     }
 
     /**
-     * Returns the value for a key=value pair. Adds quotes only if necessary.
+     * Gives the value for a key=value pair. Adds quotation marks only if necessary.
      *
      * @param v the value, can be null
      * @return the value as text
@@ -78,11 +79,11 @@ public final class Kv {
     }
 
     /**
-     * Puts quotes around a text. Changes control characters to escape
-     * sequences, so that the result is always on one line.
+     * Puts quotation marks around a text. Changes control characters to escape
+     * sequences. Thus the result is always on one line.
      *
      * @param s the text, can be null
-     * @return the text in quotes
+     * @return the text in quotation marks
      */
     public static String quote(String s) {
         if (s == null) {

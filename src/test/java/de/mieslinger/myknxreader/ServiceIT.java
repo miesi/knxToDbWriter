@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The full service with a real MariaDB, a real HTTP server and a fake KNX
+ * The full service with MariaDB, an HTTP server and a fake KNX
  * bus.
  */
 class ServiceIT {
@@ -203,7 +203,7 @@ class ServiceIT {
                 return "error: " + e;
             }
         });
-        // Wait until the server has registered the connection.
+        // Wait until the connection is in the list of the server.
         for (int i = 0; i < 50 && service.context().live().count() == 0; i++) {
             Thread.sleep(100);
         }

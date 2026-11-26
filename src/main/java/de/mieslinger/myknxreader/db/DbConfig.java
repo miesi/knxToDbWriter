@@ -53,13 +53,13 @@ public record DbConfig(String driverClass, String url, String user, String passw
     }
 
     /**
-     * Loads the driver class.
+     * Gets the driver class into the JVM.
      *
      * @throws ClassNotFoundException if the class is not in the jar
      */
     public void loadDriver() throws ClassNotFoundException {
-        // The shaded jar merges META-INF/services. Class.forName() is still
-        // necessary for a driver that is not registered as a service.
+        // The shaded jar merges META-INF/services. Class.forName() is also
+        // necessary for a driver that is not a registered service.
         Class.forName(driverClass);
     }
 

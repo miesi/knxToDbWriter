@@ -73,7 +73,7 @@ public final class Config {
     public Boolean help = false;
 
     /**
-     * Returns the database password from the file (-pf) or from the command
+     * Gives the database password from the file (-pf) or from the command
      * line (-p).
      *
      * @return the password

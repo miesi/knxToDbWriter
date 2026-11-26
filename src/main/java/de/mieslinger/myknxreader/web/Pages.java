@@ -182,7 +182,7 @@ final class Pages {
 
     /**
      * The addresses that are not part of a switch/status pair, with the
-     * reasons.
+     * causes.
      */
     static String nonConformant(WebContext ctx, String sort, boolean ascending) {
         List<Pairing.NonConformant> list = new ArrayList<>(ctx.pairing().nonConformant());

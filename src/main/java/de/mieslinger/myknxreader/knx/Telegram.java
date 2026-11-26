@@ -26,7 +26,7 @@ public record Telegram(Instant timestamp, TelegramType type, IndividualAddress s
         GroupAddress destination, GaEntry entry, DecodedValue value, boolean local) {
 
     /**
-     * Makes a telegram and converts the data with the datapoint type from the
+     * Makes a telegram and changes the data with the datapoint type from the
      * catalog.
      *
      * @param type the type

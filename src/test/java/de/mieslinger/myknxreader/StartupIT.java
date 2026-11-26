@@ -20,7 +20,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * The start of version 2 on a database of version 1.x: the service adds the
- * new columns and indexes, and fills the value cache from the old rows.
+ * new columns and indexes, and fills the value cache from the rows of 1.x.
  */
 class StartupIT {
 
@@ -73,7 +73,7 @@ class StartupIT {
                     HttpResponse.BodyHandlers.ofString()).body());
             assertEquals("249.92 ppm", co2.get("formatted").stringValue(), co2.toString());
 
-            // The old time format of version 1.x is not readable. The cache
+            // The time format of version 1.x is not readable. The cache
             // stays empty for this address.
             JsonNode time = Json.MAPPER.readTree(http.send(HttpRequest.newBuilder(URI.create(base + "/api/ga/5/6/0")).build(),
                     HttpResponse.BodyHandlers.ofString()).body());

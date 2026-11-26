@@ -137,7 +137,7 @@ public final class TelegramStore {
         for (String expr : SORT.get(q.sort())) {
             sql.append(expr).append(dir).append(", ");
         }
-        // The time is always the last sort key, so that the sequence is stable.
+        // The time is always the last sort key. Thus the sequence is stable.
         sql.append("ts").append(dir);
         sql.append(" limit ").append(q.limit());
         try (Connection c = db.connect(); PreparedStatement ps = c.prepareStatement(sql.toString())) {
