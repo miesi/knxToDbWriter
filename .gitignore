@@ -1,1 +1,11 @@
 /target/
+
+# The real ETS group address files contain private data (names of persons,
+# rooms and the street). Keep them out of git. The tests use
+# src/test/resources/ga-sample.csv (synthetic data).
+/ga-*.csv
+/*.csv
+
+# Secrets and local settings
+*.password
+.claude/settings.local.json
