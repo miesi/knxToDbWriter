@@ -1,9 +1,20 @@
-# Parameter file for systemd unit
-# still TODO
-# -g 192.168.178.1
-# -j jdbc:mysql://localhost:3306/ZZZZZZ
-# -u YYYYYY
-# -p 'XXXXX'
-# -f /opt/knx-logger/ga.csv
-# -cs ISO-8859-1
+# Options for knx-logger on Linux (EnvironmentFile of knx-logger.service).
+# The RPM does not replace this file during an update (%config(noreplace)).
+# Show all options: java -jar /opt/knx-logger/knx-logger.jar -h
+#
+# The values must not contain spaces.
+#
+# -m -i -a  KNXnet/IP routing (multicast 224.0.23.12) on the network interface
+#           eth0. 1.1.250 is the individual address of the service. Use an
+#           address that no device in the installation uses.
+# -j        JDBC URL. MariaDB Connector/J 4 uses TLS by default. A server
+#           without TLS needs sslMode=disable.
+# -u -pf    Database user. The password is in the first line of the file.
+#           Make the file: install -m 0600 /dev/null /etc/knx-logger/db.password
+# -f -cs    ETS group address export and its character set
+# -hb -hp   HTTP bind address and port. 127.0.0.1 = this host only.
+# -rm       Retention time of the table knx_log in months
+KNX_LOGGER_OPTS="-m -i eth0 -a 1.1.250 -j jdbc:mariadb://localhost:3306/knx?sslMode=disable -u knx -pf /etc/knx-logger/db.password -f /etc/knx-logger/ga.csv -cs ISO-8859-1 -hb 0.0.0.0 -hp 8980 -rm 6"
 
+# Options for the JVM, for example -Xmx256m. Empty = JVM defaults.
+JAVA_OPTS=""

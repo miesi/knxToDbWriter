@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# knx-send - send KNX group telegrams to test the knx-logger service.
+# The tool is in the same jar as the service. See README.md.
+#
+# Examples:
+#   knx-send -m -i eth0 -a 1.1.23 -t 1.001 1/0/9 ein
+#   knx-send -g 192.168.178.1 -f /etc/knx-logger/ga.csv 5/0/1 21.5
+#   knx-send -h
+#
+# JAVA: the java command (OmniOS: /usr/jdk/openjdk21.0/bin/java)
+# KNX_LOGGER_JAR: the jar of the service
+JAVA="${JAVA:-java}"
+KNX_LOGGER_JAR="${KNX_LOGGER_JAR:-/opt/knx-logger/knx-logger.jar}"
+exec "$JAVA" -cp "$KNX_LOGGER_JAR" de.mieslinger.myknxreader.KnxSend "$@"

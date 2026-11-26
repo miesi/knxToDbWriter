@@ -3,91 +3,194 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>de.mieslinger</groupId>
     <artifactId>MyKnxReader</artifactId>
-    <version>1.5</version>
+    <!-- 2.0: new JDBC driver (MariaDB) and new command line options -->
+    <version>2.0</version>
     <packaging>jar</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- OpenJDK 21 is the newest JDK in OmniOS r151058, the build must not use newer APIs -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <jetty.version>12.1.15</jetty.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <!-- local MariaDB for the integration tests (mvn verify), see README.md -->
+        <knx.test.jdbc.url>jdbc:mariadb://127.0.0.1:3306/knx_test?sslMode=disable</knx.test.jdbc.url>
+        <knx.test.jdbc.user>knx_test</knx.test.jdbc.user>
+        <knx.test.jdbc.password>knx_test</knx.test.jdbc.password>
+    </properties>
+
     <dependencies>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
-            <version>1.7.25</version>
-        </dependency>
-        <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
-            <version>8.0.28</version>
-        </dependency>
+        <!-- KNX stack. 2.6 is the newest release, 3.0 is a milestone only (2026-11) -->
         <dependency>
             <groupId>com.github.calimero</groupId>
             <artifactId>calimero-core</artifactId>
             <version>2.6</version>
         </dependency>
+        <!-- JDBC driver. 4.0 enables TLS by default (sslMode=verify-full) -->
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <version>4.0.0</version>
+        </dependency>
+        <!-- reads the ETS group address export -->
         <dependency>
             <groupId>com.opencsv</groupId>
             <artifactId>opencsv</artifactId>
-            <version>5.0</version>
+            <version>5.12.0</version>
+            <!-- only needed for the bean binding of opencsv, which this project does not use -->
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-beanutils</groupId>
+                    <artifactId>commons-beanutils</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>commons-collections</groupId>
+                    <artifactId>commons-collections</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
+        <!-- command line options, keeps the option names of version 1.x -->
         <dependency>
             <groupId>com.github.spullara.cli-parser</groupId>
             <artifactId>cli-parser</artifactId>
-            <version>1.1.5</version>
+            <version>1.1.6</version>
         </dependency>
+        <!-- HTTP server for the web pages and the REST API -->
         <dependency>
             <groupId>org.eclipse.jetty</groupId>
             <artifactId>jetty-server</artifactId>
-            <version>11.0.24</version>
+            <version>${jetty.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.eclipse.jetty</groupId>
-            <artifactId>jetty-servlet</artifactId>
-            <version>11.0.24</version>
+            <groupId>org.eclipse.jetty.ee10</groupId>
+            <artifactId>jetty-ee10-servlet</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <!-- JSON for the REST API -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>3.3.0</version>
+        </dependency>
+        <!-- logging: slf4j API, java.util.logging as backend, RFC 5424 format in Rfc5424Formatter -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.eclipse.jetty</groupId>
-            <artifactId>jetty-servlets</artifactId>
-            <version>11.0.24</version>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>6.1.3</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
-    <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-    </properties>
+
     <build>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.16.0</version>
                 <configuration>
                     <release>21</release>
                 </configuration>
             </plugin>
             <plugin>
-                <artifactId>maven-assembly-plugin</artifactId>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+            <!-- unit tests (*Test.java): no network, no database -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
                 <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>de.mieslinger.myknxreader.NewMain</mainClass>
-                        </manifest>
-                    </archive>
-                    <descriptorRefs>
-                        <descriptorRef>jar-with-dependencies</descriptorRef>
-                    </descriptorRefs>
+                    <systemPropertyVariables>
+                        <java.util.logging.config.file>${project.basedir}/src/test/resources/logging.properties</java.util.logging.config.file>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- integration tests (*IT.java): real MariaDB, real HTTP, KNX multicast on loopback -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <java.util.logging.config.file>${project.basedir}/src/test/resources/logging.properties</java.util.logging.config.file>
+                        <knx.test.jdbc.url>${knx.test.jdbc.url}</knx.test.jdbc.url>
+                        <knx.test.jdbc.user>${knx.test.jdbc.user}</knx.test.jdbc.user>
+                        <knx.test.jdbc.password>${knx.test.jdbc.password}</knx.test.jdbc.password>
+                    </systemPropertyVariables>
                 </configuration>
                 <executions>
                     <execution>
-                        <id>make-assembly</id> <!-- this is used for inheritance merges -->
-                        <phase>package</phase> <!-- bind to the packaging phase -->
                         <goals>
-                            <goal>single</goal>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- one jar with all dependencies. The classifier keeps the file name of version 1.x -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>jar-with-dependencies</shadedClassifierName>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>de.mieslinger.myknxreader.KnxLogger</mainClass>
+                                    <manifestEntries>
+                                        <!-- the status page shows this version -->
+                                        <Implementation-Version>${project.version}</Implementation-Version>
+                                    </manifestEntries>
+                                </transformer>
+                                <!-- merge META-INF/services of all jars (JDBC driver, slf4j provider, Jetty) -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/*/module-info.class</exclude>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
             <plugin>
                 <groupId>de.dentrassi.maven</groupId>
                 <artifactId>rpm</artifactId>
-                <version>1.6.0</version>
+                <version>1.13.0</version>
                 <executions>
                     <execution>
                         <goals>
@@ -95,13 +198,11 @@
                         </goals>
                         <configuration>
                             <skipSigning>true</skipSigning>
-                            <attach>false</attach> <!-- don't attach RPM -->
+                            <attach>false</attach> <!-- do not attach the RPM to the Maven artifacts -->
                             <license>MIT</license>
                             <distribution>No</distribution>
                             <group>Application/Collectors</group>
                             <packager>thomas@mieslinger.de</packager>
-                            <prefix>/opt/knx-logger</prefix>
-                            <!--<changelogFile>src/changelog</changelogFile>-->
                             <requires>
                                 <require>java-21-openjdk-headless</require>
                             </requires>
@@ -119,8 +220,17 @@
                                     <file>src/main/systemd/knx-logger</file>
                                     <user>root</user>
                                     <group>root</group>
-                                    <mode>0444</mode>
+                                    <mode>0644</mode>
+                                    <!-- %config(noreplace): an update keeps the local file -->
                                     <configuration>true</configuration>
+                                    <noreplace>true</noreplace>
+                                </entry>
+                                <entry>
+                                    <name>/etc/knx-logger</name>
+                                    <directory>true</directory>
+                                    <user>root</user>
+                                    <group>root</group>
+                                    <mode>0750</mode>
                                 </entry>
                                 <entry>
                                     <name>/opt/knx-logger/knx-logger.jar</name>
@@ -128,7 +238,14 @@
                                     <user>root</user>
                                     <group>root</group>
                                     <mode>0444</mode>
-                                </entry>                
+                                </entry>
+                                <entry>
+                                    <name>/opt/knx-logger/knx-send</name>
+                                    <file>src/main/scripts/knx-send</file>
+                                    <user>root</user>
+                                    <group>root</group>
+                                    <mode>0555</mode>
+                                </entry>
                             </entries>
                         </configuration>
                     </execution>

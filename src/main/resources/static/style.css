@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright 2026 Thomas Mieslinger */
+
+:root {
+  --bg: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #d9d9de;
+  --head: #f3f3f6;
+  --link: #0b5cad;
+  --on: #1f7a33;
+  --on-bg: #e3f4e6;
+  --off: #6b6b70;
+  --error: #b3261e;
+  --flash: #fff3b0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171a;
+    --fg: #e8e8ec;
+    --muted: #a0a0a8;
+    --line: #3a3a40;
+    --head: #222227;
+    --link: #7ab4f5;
+    --on: #7bd88f;
+    --on-bg: #1d3a24;
+    --off: #a0a0a8;
+    --error: #ff8a80;
+    --flash: #4a4320;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--head);
+  position: sticky;
+  top: 0;
+}
+
+nav a {
+  margin-right: 14px;
+  color: var(--link);
+  text-decoration: none;
+}
+
+nav a.active { font-weight: 600; color: var(--fg); }
+
+main { padding: 0 16px 24px; max-width: 1200px; }
+
+h1 { font-size: 1.4em; margin: 16px 0 8px; }
+h2 { font-size: 1.2em; margin: 24px 0 4px; }
+h3 { font-size: 1.05em; margin: 16px 0 4px; color: var(--muted); }
+
+a { color: var(--link); }
+
+small, .hint, footer { color: var(--muted); }
+
+footer { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 0.85em; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 4px 0 12px;
+}
+
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th { background: var(--head); font-weight: 600; }
+th a { color: var(--fg); text-decoration: none; }
+th a.asc::after { content: " \25B2"; }
+th a.desc::after { content: " \25BC"; }
+
+code { font-size: 0.9em; }
+
+.state { font-weight: 600; }
+.state.on { color: var(--on); background: var(--on-bg); padding: 1px 8px; border-radius: 10px; }
+.state.off { color: var(--off); }
+
+button {
+  font: inherit;
+  padding: 5px 14px;
+  margin: 1px 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--head);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button:hover { border-color: var(--link); }
+
+input { font: inherit; padding: 3px 6px; max-width: 12em; }
+
+.live { font-size: 0.85em; padding: 1px 8px; border-radius: 10px; }
+.live.on { color: var(--on); background: var(--on-bg); }
+.live.off { color: var(--error); }
+
+.message { min-height: 1.4em; }
+.error { color: var(--error); }
+
+.changed { animation: flash 1.5s ease-out; }
+@keyframes flash { from { background: var(--flash); } to { background: transparent; } }
+
+form.filter { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; }
+
+.before { padding: 6px 8px; background: var(--head); border-radius: 6px; }
+
+@media (max-width: 640px) {
+  th, td { padding: 4px 4px; }
+  table.ga td:nth-child(3), table.ga th:nth-child(3) { display: none; }
+}

@@ -1,13 +1,32 @@
+# knx-logger on Linux (systemd). The RPM installs this file.
+# The options are in /etc/sysconfig/knx-logger. See README.md.
+
 [Unit]
-Description=Log KNX Datagrams
+Description=KNX logger: KNX group telegrams to MariaDB, web pages and REST API
+Documentation=https://github.com/miesi/knxToDbWriter
+Wants=network-online.target
+After=network-online.target mariadb.service
+# A maximum of 5 starts in 200 seconds, then systemd stops to try.
+StartLimitIntervalSec=200
+StartLimitBurst=5
 
 [Service]
-ExecStart=/usr/bin/java -jar /opt/knx-logger/knx-logger.jar -g 192.168.178.1 -j jdbc:mysql://localhost:3306/ZZZZZZ -u YYYYYY -p 'XXXXX' -f /opt/knx-logger/ga.csv -cs ISO-8859-1
+Type=simple
+# KNX_LOGGER_OPTS and JAVA_OPTS. The values must not contain spaces, because
+# systemd splits $VAR at spaces and ignores quotes in the value.
+EnvironmentFile=/etc/sysconfig/knx-logger
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/knx-logger/knx-logger.jar $KNX_LOGGER_OPTS
+# The service stops when the KNX connection is lost. systemd starts it again.
 Restart=always
 RestartSec=5
-StartLimitInterval=200
-StartLimitBurst=5
+# The log lines have the format of RFC 5424 and start with <PRI>. Keep the
+# line as it is (journald removes a <N> prefix if this option is true).
+SyslogLevelPrefix=false
+# The service writes no files. These options do not need changes in the
+# configuration.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
 
 [Install]
 WantedBy=multi-user.target
-
