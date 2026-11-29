@@ -100,6 +100,7 @@ the text. Do not use `{}` placeholders for own messages.
 ### Private data
 
 - The real ETS export of the house is a `ga-*.csv` file in the top directory.
+  Do not write its file name into git, because the name contains the address.
   It contains names of persons. `.gitignore` does not include `/*.csv` in git.
   Do not add it to git. Do not copy its names into code, tests, README or
   commit messages.
