@@ -14,8 +14,12 @@ The service operates on two hosts:
 
 | Host | OS | Java | KNX | Start |
 |---|---|---|---|---|
-| OmniOS | OmniOS CE r151058 | OpenJDK 21 (`/usr/jdk/openjdk21.0`) | tunnel (`-g`) | SMF, `src/main/svcadm/` |
-| Linux | with RPM | `java-21-openjdk-headless` | multicast (`-m`) | systemd, `src/main/systemd/` |
+| OmniOS | OmniOS CE r151058 | OpenJDK 21 (`/usr/jdk/openjdk21.0`) | tunnel (`-g`) | SMF, `src/main/svcadm/`, user `knx-logger` |
+| Linux | with RPM | `java-21-openjdk-headless` | multicast (`-m`) | systemd, `src/main/systemd/`, user `knx-logger` |
+
+On the two hosts, the service operates as the user `knx-logger`, not as
+root. Do not add a function that needs root (for example a port below
+1024).
 
 Java 21 is the maximum, because OmniOS r151058 has no newer JDK. Do not use
 APIs after Java 21. The Maven build uses the compiler option `--release 21`.

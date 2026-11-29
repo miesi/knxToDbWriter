@@ -506,24 +506,42 @@ after 5 seconds (`Restart=always`).
 
    The package installs `/usr/jdk/openjdk21.0/bin/java`.
 
-2. Put the files into these directories:
+2. Make the user and the group `knx-logger`. The service operates as this
+   user, not as root:
+
+   ```
+   groupadd knx-logger
+   useradd -g knx-logger -d /opt/knx-logger -s /bin/false -c "KNX logger service" knx-logger
+   ```
+
+   `useradd` writes a warning, because the name has more than 8 characters.
+   illumos accepts names with a maximum of 32 characters. You can ignore the
+   warning.
+
+3. Put the files into these directories. The user `knx-logger` can read the
+   files in `/etc/knx-logger`, other users cannot:
 
    ```
    mkdir -p /opt/knx-logger /etc/knx-logger
+   chown root:knx-logger /etc/knx-logger
+   chmod 0750 /etc/knx-logger
    cp MyKnxReader-2.0-jar-with-dependencies.jar /opt/knx-logger/knx-logger.jar
    cp src/main/scripts/knx-send /opt/knx-logger/knx-send
    cp src/main/svcadm/knx-logger /lib/svc/method/knx-logger
    chmod 0555 /lib/svc/method/knx-logger /opt/knx-logger/knx-send
    cp src/main/svcadm/knx-logger.conf /etc/knx-logger/knx-logger.conf
    cp ga.csv /etc/knx-logger/ga.csv
+   chown root:knx-logger /etc/knx-logger/knx-logger.conf /etc/knx-logger/ga.csv
+   chmod 0640 /etc/knx-logger/knx-logger.conf /etc/knx-logger/ga.csv
    touch /etc/knx-logger/db.password
+   chown knx-logger:knx-logger /etc/knx-logger/db.password
    chmod 0600 /etc/knx-logger/db.password
    ```
 
-3. Put the password into `/etc/knx-logger/db.password`.
-4. Change the options in `/etc/knx-logger/knx-logger.conf`. The default uses
+4. Put the password into `/etc/knx-logger/db.password`.
+5. Change the options in `/etc/knx-logger/knx-logger.conf`. The default uses
    the tunnel to `192.168.178.1`.
-5. Import the manifest and start the service:
+6. Import the manifest and start the service:
 
    ```
    svccfg import src/main/svcadm/knx-logger.xml
@@ -532,6 +550,10 @@ after 5 seconds (`Restart=always`).
    ```
 
 For `knx-send` on OmniOS, set `JAVA=/usr/jdk/openjdk21.0/bin/java`.
+
+Update from version 1.x: version 1.x operated as root. Do steps 2 and 3 for
+the user and the permissions. Then import the new manifest again
+(`svccfg import`) and restart the service (`svcadm restart network/knx-logger`).
 
 
 ## Tests
@@ -578,8 +600,6 @@ test is skipped.
 - The overview page uses only the pair rules. Dimmers with other names, color
   temperature, colors and blinds are not on the overview. The page
   "Nicht konform" shows them. You can set them with the REST API.
-- On OmniOS, the service operates as root (SMF method without
-  `method_credential`).
 
 
 ## License

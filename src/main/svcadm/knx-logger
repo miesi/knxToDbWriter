@@ -4,6 +4,9 @@
 # The options are in /etc/knx-logger/knx-logger.conf (KNX_LOGGER_OPTS, JAVA,
 # JAVA_OPTS). See README.md.
 #
+# SMF starts this script as the user knx-logger (method_credential in
+# knx-logger.xml). The user must have read permission on $CONF.
+#
 # Version 1.x had "set -x" here. This wrote the full command line, with the
 # database password, into the SMF log. Do not use "set -x".
 #
