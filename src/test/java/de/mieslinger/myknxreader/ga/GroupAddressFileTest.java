@@ -20,8 +20,8 @@ class GroupAddressFileTest {
 
     @Test
     void readsAllGroupAddresses() {
-        assertEquals(32, catalog.size());
-        assertEquals(30, catalog.countWithDpt());
+        assertEquals(40, catalog.size());
+        assertEquals(38, catalog.countWithDpt());
     }
 
     @Test
@@ -32,7 +32,7 @@ class GroupAddressFileTest {
         assertEquals("EG", eg.name());
         assertEquals(2, eg.middleGroups().size());
         assertEquals("Licht", eg.middleGroups().get(0).name());
-        assertEquals(11, eg.middleGroups().get(0).entries().size());
+        assertEquals(12, eg.middleGroups().get(0).entries().size());
         assertEquals("Dimmer", eg.middleGroups().get(1).name());
     }
 

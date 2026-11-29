@@ -132,21 +132,46 @@ The service does not write telegrams to an address without a DPT into the
 data tables. The table `knx_log` and the debug pages show these telegrams
 with the data as hexadecimal digits (`0x01`).
 
-### Switch/status pairs
+### Pairs and lights
 
-The overview page shows pairs of a switch address and a status address. A
-pair agrees with this rule:
+The overview page shows the lights of the house. A light has a switch pair, a
+dimmer pair or the two pairs. All rules apply in one middle group:
 
-- The two addresses are in the same middle group.
-- One name ends with `" - Schalten"`, the other name ends with `" - Status"`.
-  The text in front of the suffix is the same.
+- The text in front of the suffix (the label) is the same.
 - Upper case and lower case letters are different.
 - Each name is in the middle group one time only.
 - The two addresses have a DPT.
 
-Example: `"Flur oben - Schalten"` (1/0/9) and `"Flur oben - Status"` (1/0/10)
-make the pair "Flur oben". The page "Nicht konform" shows all other addresses,
-and why they are not part of a pair.
+Switch pair:
+
+- The command name ends with `" - Schalten"`. The status name ends with
+  `" - Status"`.
+- If no `" - Schalten"` address is available, a name without a suffix is the
+  command address.
+
+Dimmer pair (brightness in percent):
+
+- The command name ends with `" - Dimmen absolut"` or
+  `" - Dimmen absolut (Helligkeit)"`.
+- The status name ends with `" - Status Dimmwert"`, `" - Status dimmen"` or
+  `" - Dimmer Status (%)"`.
+- The two addresses have DPT 5.
+
+A switch pair and a dimmer pair with the same label are one light, and one
+row on the overview page.
+
+Examples:
+
+| Names | Result |
+|---|---|
+| `"Flur oben - Schalten"` (1/0/9), `"Flur oben - Status"` (1/0/10) | switch pair "Flur oben" |
+| `"Flur oben"` (1/0/9), `"Flur oben - Status"` (1/0/10) | switch pair "Flur oben" |
+| `"Wohnen - Dimmen absolut"` (1/1/3), `"Wohnen - Status Dimmwert"` (1/1/4) | dimmer pair "Wohnen" |
+| `"Wohnen - Dimmen absolut (% KW)"` | no pair. This is the color temperature. |
+
+The page "Nicht konform" shows all other addresses, and why they are not part
+of a pair. The suffixes are in the class `Pairing`. To add a suffix, change
+the class.
 
 Do not put the group address file of your house into git. It contains names of persons
 and rooms. The file `.gitignore` does not include `*.csv` in the top directory in git. The
@@ -159,7 +184,7 @@ The web pages are in German, because the names in the ETS file are German.
 
 | Path | Content |
 |---|---|
-| `/` | Overview: all switch/status pairs with the buttons "Ein" and "Aus" (DPT 1) or a number field (DPT 5). The status changes live. |
+| `/` | Overview: all lights. A switch pair has the buttons "Ein" and "Aus" (DPT 1) or a number field (DPT 5). A dimmer pair has a number field for the brightness in percent. The status changes live. |
 | `/ga` | All group addresses with the last value, the time and the device. A click on an address opens its debug page. |
 | `/nicht-konform` | The addresses that are not part of a pair, and why |
 | `/geraete` | The devices that sent telegrams in the last days (`?tage=7`) |
@@ -387,6 +412,9 @@ In version 1.x, the SMF method and the systemd unit contained the options.
 In version 2.0, these files read the options from a configuration file. Write
 your options into this file before the update.
 
+On Linux, version 1.x operated as root. Version 2.0 operates as the user
+`knx-logger` (see [Installation on Linux](#installation-on-linux)).
+
 ### TLS
 
 MariaDB Connector/J 4.0 uses TLS by default (`sslMode=verify-full`). A server
@@ -431,10 +459,30 @@ key=value pairs:
    | `/opt/knx-logger/knx-send` | Script for knx-send |
    | `/usr/lib/systemd/system/knx-logger.service` | systemd unit |
    | `/etc/sysconfig/knx-logger` | Options (`KNX_LOGGER_OPTS`). An update does not replace this file. |
-   | `/etc/knx-logger/` | Directory for `ga.csv` and `db.password` |
+   | `/etc/knx-logger/` | Directory for `ga.csv` and `db.password` (owner root, group `knx-logger`, mode 0750) |
 
-2. Put the ETS file into `/etc/knx-logger/ga.csv`.
-3. Put the password into `/etc/knx-logger/db.password` (mode 0600).
+   The RPM makes the system user and group `knx-logger`. The service
+   operates as this user. It does not need root, because multicast and
+   port 8980 need no privileges. A port below 1024 (`-hp`) does not operate.
+
+2. Put the ETS file into `/etc/knx-logger/ga.csv`. The group `knx-logger`
+   must have read permission:
+
+   ```
+   chgrp knx-logger /etc/knx-logger/ga.csv
+   chmod 0640 /etc/knx-logger/ga.csv
+   ```
+
+3. Put the password into `/etc/knx-logger/db.password`. The owner must be
+   `knx-logger`, the mode must be 0600:
+
+   ```
+   install -m 0600 -o knx-logger -g knx-logger /dev/null /etc/knx-logger/db.password
+   echo 'secret' > /etc/knx-logger/db.password
+   ```
+
+   If the two files are there before the installation (update from 1.x), the
+   RPM changes the owner and the group.
 4. Change the options in `/etc/sysconfig/knx-logger`. The default uses
    multicast on `eth0`.
 5. Start the service:
@@ -527,6 +575,11 @@ test is skipped.
 - The resolution of a 2-byte float (DPT 9) is small. 781 ppm becomes 780.8 ppm.
 - The service does not answer read requests from the bus. It is not a KNX
   device.
+- The overview page uses only the pair rules. Dimmers with other names, color
+  temperature, colors and blinds are not on the overview. The page
+  "Nicht konform" shows them. You can set them with the REST API.
+- On OmniOS, the service operates as root (SMF method without
+  `method_credential`).
 
 
 ## License

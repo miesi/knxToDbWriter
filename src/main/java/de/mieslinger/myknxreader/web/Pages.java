@@ -29,25 +29,32 @@ final class Pages {
     }
 
     /**
-     * The overview: all switch/status pairs, sorted by main group and middle
-     * group. The status updates live. The buttons send a PUT to the REST API.
+     * The overview: all lights (switch pairs and dimmer pairs), sorted by main
+     * group and middle group. The status updates live. The buttons send a PUT
+     * to the REST API.
      */
     static String overview(WebContext ctx) {
         StringBuilder sb = new StringBuilder(16384);
-        sb.append("<p class=\"hint\">Paare aus \"... - Schalten\" und \"... - Status\" in derselben Mittelgruppe. ")
+        sb.append("<p class=\"hint\">Paare aus \"... - Schalten\" (oder gleichem Namen ohne Zusatz) und \"... - Status\", ")
+                .append("dazu Dimmer aus \"... - Dimmen absolut\" und Dimmwert-Status, jeweils in derselben Mittelgruppe. ")
                 .append("Alle anderen Adressen stehen unter <a href=\"/nicht-konform\">Nicht konform</a>.</p>\n");
         int count = 0;
         for (GaCatalog.MainGroup main : ctx.catalog().mainGroups()) {
             StringBuilder section = new StringBuilder();
             for (GaCatalog.MiddleGroup middle : main.middleGroups()) {
-                List<Pairing.SwitchPair> pairs = ctx.pairing().pairsOf(main.number(), middle.number());
-                if (pairs.isEmpty()) {
+                List<Pairing.Light> lights = ctx.pairing().lightsOf(main.number(), middle.number());
+                if (lights.isEmpty()) {
                     continue;
                 }
+                boolean dim = lights.stream().anyMatch(l -> l.dimPair() != null);
                 section.append("<h3>").append(esc(middle.name())).append("</h3>\n")
-                        .append("<table class=\"pairs\"><thead><tr><th>Name</th><th>Status</th><th>Schalten</th><th>Zuletzt</th></tr></thead><tbody>\n");
-                for (Pairing.SwitchPair p : pairs) {
-                    section.append(pairRow(ctx, p));
+                        .append("<table class=\"pairs\"><thead><tr><th>Name</th><th>Status</th><th>Schalten</th>");
+                if (dim) {
+                    section.append("<th>Helligkeit</th><th>Dimmen</th>");
+                }
+                section.append("<th>Zuletzt</th></tr></thead><tbody>\n");
+                for (Pairing.Light l : lights) {
+                    section.append(lightRow(ctx, l, dim));
                     count++;
                 }
                 section.append("</tbody></table>\n");
@@ -62,16 +69,35 @@ final class Pages {
         return Html.page("Übersicht", "/", sb.toString(), true, ctx);
     }
 
-    private static String pairRow(WebContext ctx, Pairing.SwitchPair p) {
-        GaEntry st = p.statusGa();
+    private static String lightRow(WebContext ctx, Pairing.Light l, boolean dimColumns) {
+        Pairing.Pair sw = l.switchPair();
+        Pairing.Pair dim = l.dimPair();
+        GaEntry st = l.main().statusGa();
         Telegram last = ctx.cache().get(st.address()).orElse(null);
-        StringBuilder sb = new StringBuilder(512);
-        sb.append("<tr><td><a href=\"/debug/ga/").append(st.addressText()).append("\">").append(esc(p.label())).append("</a>");
-        if (!p.description().isEmpty()) {
-            sb.append("<br><small>").append(esc(p.description())).append("</small>");
+        StringBuilder sb = new StringBuilder(1024);
+        sb.append("<tr><td><a href=\"/debug/ga/").append(st.addressText()).append("\">").append(esc(l.label())).append("</a>");
+        if (!l.description().isEmpty()) {
+            sb.append("<br><small>").append(esc(l.description())).append("</small>");
         }
-        sb.append("</td><td>").append(valueCell(st, last)).append("</td><td>").append(control(p.switchGa()))
-                .append("</td><td><span data-ga=\"").append(st.addressText()).append("\" data-show=\"time\">")
+        sb.append("</td><td>");
+        if (sw != null) {
+            sb.append(valueCell(sw.statusGa(), ctx.cache().get(sw.statusGa().address()).orElse(null)))
+                    .append("</td><td>").append(control(sw.commandGa()));
+        } else {
+            sb.append("-</td><td>");
+        }
+        sb.append("</td>");
+        if (dimColumns) {
+            sb.append("<td>");
+            if (dim != null) {
+                sb.append(valueCell(dim.statusGa(), ctx.cache().get(dim.statusGa().address()).orElse(null)))
+                        .append("</td><td>").append(control(dim.commandGa()));
+            } else {
+                sb.append("</td><td>");
+            }
+            sb.append("</td>");
+        }
+        sb.append("<td><span data-ga=\"").append(st.addressText()).append("\" data-show=\"time\">")
                 .append(last == null ? "-" : Html.shortTime(last.timestamp(), ctx.zone())).append("</span></td></tr>\n");
         return sb.toString();
     }
@@ -208,11 +234,14 @@ final class Pages {
         }
         StringBuilder sb = new StringBuilder(65536);
         sb.append("<p class=\"hint\">Diese Adressen verwendet die <a href=\"/\">Übersicht</a> nicht automatisch. ")
-                .append("Regel: In derselben Mittelgruppe endet ein Name auf \"").append(esc(Pairing.SWITCH_SUFFIX.trim()))
-                .append("\" und ein Name auf \"").append(esc(Pairing.STATUS_SUFFIX.trim()))
-                .append("\", der Text davor ist gleich, und beide haben einen DPT.</p>\n");
+                .append("Regeln (jeweils in derselben Mittelgruppe, der Text vor dem Zusatz ist gleich, beide Adressen haben einen DPT):</p>\n<ul>\n")
+                .append("<li>Schalten: \"").append(esc(Pairing.SWITCH_SUFFIX.trim())).append("\" oder gleicher Name ohne Zusatz, dazu \"")
+                .append(esc(Pairing.STATUS_SUFFIX.trim())).append("\"</li>\n")
+                .append("<li>Dimmen (DPT 5): ").append(quoted(Pairing.DIM_SUFFIXES)).append(", dazu ")
+                .append(quoted(Pairing.DIM_STATUS_SUFFIXES)).append("</li>\n</ul>\n");
         sb.append("<p>").append(list.size()).append(" von ").append(ctx.catalog().size()).append(" Adressen, ")
-                .append(ctx.pairing().pairs().size()).append(" Paare.</p>\n<ul class=\"counts\">\n");
+                .append(ctx.pairing().count(Pairing.Kind.SWITCH)).append(" Schalt-Paare, ")
+                .append(ctx.pairing().count(Pairing.Kind.DIM)).append(" Dimmer-Paare.</p>\n<ul class=\"counts\">\n");
         for (Map.Entry<Pairing.Reason, Integer> e : counts.entrySet()) {
             sb.append("<li>").append(esc(e.getKey().text())).append(": ").append(e.getValue()).append("</li>\n");
         }
@@ -264,7 +293,8 @@ final class Pages {
         row(sb, "Live-Verbindungen (Browser)", Integer.toString(ctx.live().count()));
         row(sb, "ETS-Datei", ctx.gaFile());
         row(sb, "Gruppenadressen", ctx.catalog().size() + " (" + ctx.catalog().countWithDpt() + " mit DPT)");
-        row(sb, "Paare Schalten/Status", Integer.toString(ctx.pairing().pairs().size()));
+        row(sb, "Paare Schalten/Status", Long.toString(ctx.pairing().count(Pairing.Kind.SWITCH)));
+        row(sb, "Paare Dimmen/Dimmwert", Long.toString(ctx.pairing().count(Pairing.Kind.DIM)));
         row(sb, "Nicht konform", Integer.toString(ctx.pairing().nonConformant().size()));
         row(sb, "Gestartet", Html.time(ctx.started(), ctx.zone()));
         row(sb, "Laufzeit", up.toDays() + " Tage " + up.toHoursPart() + " Std. " + up.toMinutesPart() + " Min.");
@@ -276,5 +306,9 @@ final class Pages {
 
     private static void row(StringBuilder sb, String key, String value) {
         sb.append("<tr><th>").append(esc(key)).append("</th><td>").append(esc(value)).append("</td></tr>\n");
+    }
+
+    private static String quoted(List<String> suffixes) {
+        return suffixes.stream().map(x -> "\"" + esc(x.trim()) + "\"").collect(Collectors.joining(" / "));
     }
 }

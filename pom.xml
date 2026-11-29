@@ -206,6 +206,17 @@
                             <requires>
                                 <require>java-21-openjdk-headless</require>
                             </requires>
+                            <!-- Requires(pre): the commands of the preinstall script -->
+                            <prerequisites>
+                                <prerequisite>shadow-utils</prerequisite>
+                            </prerequisites>
+                            <!-- make the user knx-logger before the files get its group -->
+                            <beforeInstallation>
+                                <file>src/main/rpm/preinstall.sh</file>
+                            </beforeInstallation>
+                            <afterInstallation>
+                                <file>src/main/rpm/postinstall.sh</file>
+                            </afterInstallation>
 
                             <entries>
                                 <entry>
@@ -228,8 +239,9 @@
                                 <entry>
                                     <name>/etc/knx-logger</name>
                                     <directory>true</directory>
+                                    <!-- the service user can read the files, other users cannot -->
                                     <user>root</user>
-                                    <group>root</group>
+                                    <group>knx-logger</group>
                                     <mode>0750</mode>
                                 </entry>
                                 <entry>

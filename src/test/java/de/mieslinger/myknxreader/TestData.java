@@ -19,9 +19,10 @@ import java.nio.file.Path;
  * the format of the ETS export (ISO-8859-1, CRLF) and contains no data of a
  * house.
  * <p>
- * Content: 32 group addresses, 30 with a datapoint type, 4 switch/status
- * pairs (EG Diele, EG Küche, EG Wohnen dimmer, OG Diele), 24 addresses that
- * are not part of a pair.
+ * Content: 40 group addresses, 38 with a datapoint type. 5 switch pairs (EG
+ * Diele, EG Küche, EG Bad without suffix, EG Wohnen with DPT 5, OG Diele), 2
+ * dimmer pairs (EG Wohnen, EG Esstisch), 26 addresses that are not part of a
+ * pair.
  */
 public final class TestData {
 

@@ -83,7 +83,7 @@ public final class KnxLoggerService implements AutoCloseable {
         Pairing.Result pairing = Pairing.analyze(catalog);
         logger.info(Kv.msg("The service read the group address file.", "file", cfg.gaFile,
                 "addresses", catalog.size(), "with_dpt", catalog.countWithDpt(),
-                "pairs", pairing.pairs().size(), "non_conformant", pairing.nonConformant().size()));
+                "switch_pairs", pairing.count(Pairing.Kind.SWITCH), "dim_pairs", pairing.count(Pairing.Kind.DIM), "lights", pairing.lights().size(), "non_conformant", pairing.nonConformant().size()));
 
         DbConfig db = DbConfig.of(cfg.jdbcClass, cfg.jdbcUrl, cfg.dbUser, cfg.password());
         db.loadDriver();

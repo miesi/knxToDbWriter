@@ -22,11 +22,22 @@ RestartSec=5
 # The log lines have the format of RFC 5424 and start with <PRI>. Keep the
 # line as it is (journald removes a <N> prefix if this option is true).
 SyslogLevelPrefix=false
+# The RPM makes this system user (src/main/rpm/preinstall.sh). The user can
+# read /etc/knx-logger (group knx-logger). Multicast receive and the HTTP
+# port 8980 need no root privileges. A port below 1024 (-hp) does not
+# operate with this user.
+User=knx-logger
+Group=knx-logger
 # The service writes no files. These options do not make changes to the
 # configuration necessary.
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+# AF_NETLINK: the JVM can read the network interfaces (-i) with netlink.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target

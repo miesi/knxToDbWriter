@@ -58,7 +58,7 @@ Package `de.mieslinger.myknxreader`:
 | Package | Classes | Task |
 |---|---|---|
 | (root) | `KnxLogger`, `KnxLoggerService`, `Config`, `KnxSend` | main classes, start sequence, options |
-| `ga` | `GroupAddressFile`, `GaCatalog`, `GaEntry`, `DptIds`, `Pairing` | read the ETS export, find the " - Schalten"/" - Status" pairs |
+| `ga` | `GroupAddressFile`, `GaCatalog`, `GaEntry`, `DptIds`, `Pairing` | read the ETS export, find the switch pairs and dimmer pairs, put them together as lights |
 | `knx` | `CalimeroBus`, `KnxBus`, `DptCodec`, `Telegram`, `TelegramHub`, `ValueCache` | KNX connection, change of values to and from telegram data, telegram hub |
 | `db` | `Schema`, `DbWriter`, `TelegramStore`, `DbConfig` | tables, database writer, queries of the debug pages |
 | `web` | `WebServer`, `ApiServlet`, `PageServlet`, `Pages`, `DebugPages`, `LiveEvents`, `Json`, `Html` | Jetty 12, REST API, HTML pages, SSE |
@@ -118,6 +118,15 @@ the text. Do not use `{}` placeholders for own messages.
 - Table names of data tables come from `Schema.dataTableName()` only. It
   examines the name. Thus no user text goes into SQL.
 
+### Pair rules
+
+- The suffixes are constants in `Pairing`. README.md, section "Pairs and
+  lights", and the page "Nicht konform" show them. Change the three places
+  together.
+- The real ETS file has more name variants than the rules. Before you add a
+  suffix, count the effect with the real file (local only) and do not write
+  its names into git.
+
 ### Tests
 
 - `*Test.java`: unit tests (surefire). No network, no database.
@@ -152,7 +161,8 @@ the text. Do not use `{}` placeholders for own messages.
 
 ## Not tested
 
-- The systemd unit and the SMF method are not tested on a Linux or OmniOS
-  host. The Mac has no systemd and no SMF.
+- The systemd unit, the RPM scripts (`src/main/rpm/`, user `knx-logger`) and
+  the SMF method are not tested on a Linux or OmniOS host. The Mac has no
+  systemd, no rpm and no SMF.
 - `app.js` is not tested in a browser by the tests. `ServiceIT` tests the
   HTML and the SSE stream, not the script.

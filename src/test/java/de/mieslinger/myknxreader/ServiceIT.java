@@ -128,9 +128,9 @@ class ServiceIT {
 
     @Test
     void lists() throws Exception {
-        assertEquals(32, json(get("/api/ga")).size() - countUnknown());
-        assertEquals(11, json(get("/api/ga/1/0")).size());
-        assertEquals(14, json(get("/api/ga/1")).size());
+        assertEquals(40, json(get("/api/ga")).size() - countUnknown());
+        assertEquals(12, json(get("/api/ga/1/0")).size());
+        assertEquals(22, json(get("/api/ga/1")).size());
         assertEquals(404, get("/api/ga/1/0/99").statusCode());
         assertEquals(400, get("/api/ga/1/0/x").statusCode());
         assertEquals(404, get("/api/nix").statusCode());
@@ -292,6 +292,14 @@ class ServiceIT {
         assertTrue(overview.contains("data-put=\"1/1/0\" data-input=\"in-1-1-0\""), overview);
         assertTrue(overview.contains("/static/app.js"), overview);
         assertFalse(overview.contains("Zimmer A"), overview);
+        // "Bad" without a suffix and "Bad - Status" make a switch pair.
+        assertTrue(overview.contains("data-put=\"1/0/5\" data-value=\"1\""), overview);
+        // dimmer pairs: the number field sends to the "Dimmen absolut" address
+        assertTrue(overview.contains("<th>Helligkeit</th><th>Dimmen</th>"), overview);
+        assertTrue(overview.contains("data-put=\"1/1/3\" data-input=\"in-1-1-3\""), overview);
+        assertTrue(overview.contains("data-put=\"1/1/5\" data-input=\"in-1-1-5\""), overview);
+        assertTrue(overview.contains("data-ga=\"1/1/4\" data-show=\"formatted\""), overview);
+        assertEquals(1, overview.split(">Wohnen</a>", -1).length - 1, "one row for switch and dimmer of the same light");
 
         String gas = get("/ga").body();
         assertTrue(gas.contains("Wohnen CO2"));
@@ -300,12 +308,12 @@ class ServiceIT {
         // without parameters (regression: NullPointerException for sort=null)
         HttpResponse<String> plain = get("/nicht-konform");
         assertEquals(200, plain.statusCode(), plain.body());
-        assertTrue(plain.body().indexOf(">1/0/5<") < plain.body().indexOf(">5/6/2<"), "default sequence is by address");
+        assertTrue(plain.body().indexOf(">1/0/7<") < plain.body().indexOf(">5/6/2<"), "default sequence is by address");
         assertEquals(200, get("/nicht-konform?sort=name&richtung=ab").statusCode());
         String nc = get("/nicht-konform?sort=grund").body();
         assertTrue(nc.contains("Zimmer A - Schalten"));
         assertTrue(nc.contains("Name mehrfach in derselben Mittelgruppe"));
-        assertTrue(nc.contains("24 von 32 Adressen, 4 Paare"), nc);
+        assertTrue(nc.contains("26 von 40 Adressen, 5 Schalt-Paare, 2 Dimmer-Paare"), nc);
 
         String status = get("/status").body();
         assertTrue(status.contains("KNX verbunden"));

@@ -135,9 +135,9 @@ final class DebugPages {
             fact(sb, "Hauptgruppe / Mittelgruppe", esc(e.mainGroup() + " / " + e.middleGroup()));
             fact(sb, "Beschreibung", e.description().isEmpty() ? "-" : esc(e.description()));
             fact(sb, "DPT", e.hasDpt() ? esc(e.dptId()) + (e.subtypeKnown() ? "" : " (ETS: " + esc(e.dpst()) + ", ohne Untertyp)") : "-");
-            Pairing.SwitchPair pair = ctx.pairing().pairByAddress().get(ga);
+            Pairing.Pair pair = ctx.pairing().pairByAddress().get(ga);
             if (pair != null) {
-                GaEntry partner = pair.switchGa().address().equals(ga) ? pair.statusGa() : pair.switchGa();
+                GaEntry partner = pair.commandGa().address().equals(ga) ? pair.statusGa() : pair.commandGa();
                 fact(sb, "Partner", "<a href=\"/debug/ga/" + partner.addressText() + "\">" + partner.addressText() + " "
                         + esc(partner.name()) + "</a>");
             }
