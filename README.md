@@ -32,6 +32,7 @@ OpenJDK 21 is necessary.
 - [Installation on Linux](#installation-on-linux)
 - [Installation on OmniOS](#installation-on-omnios)
 - [Tests](#tests)
+- [Versions](#versions)
 - [Known limits](#known-limits)
 
 
@@ -44,8 +45,8 @@ OpenJDK 21 is necessary.
    mvn package
    ```
 
-   The result is `target/MyKnxReader-2.0-jar-with-dependencies.jar` and
-   `target/MyKnxReader-2.0-1.noarch.rpm`.
+   The result is `target/MyKnxReader-2.1-jar-with-dependencies.jar` and
+   `target/MyKnxReader-2.1-1.noarch.rpm`.
 
 2. Make the database and the user:
 
@@ -69,7 +70,7 @@ OpenJDK 21 is necessary.
 5. Start the service. This example uses the KNXnet/IP tunnel:
 
    ```
-   java -jar target/MyKnxReader-2.0-jar-with-dependencies.jar \
+   java -jar target/MyKnxReader-2.1-jar-with-dependencies.jar \
        -g 192.168.178.1 \
        -j 'jdbc:mariadb://localhost:3306/knx?sslMode=disable' \
        -u knx -pf /etc/knx-logger/db.password \
@@ -539,7 +540,7 @@ key=value pairs:
 1. Install the RPM:
 
    ```
-   dnf install ./MyKnxReader-2.0-1.noarch.rpm
+   dnf install ./MyKnxReader-2.1-1.noarch.rpm
    ```
 
    The RPM installs these files. `java-21-openjdk-headless` is necessary.
@@ -625,7 +626,7 @@ seconds. Thus systemd tries again until the database is available.
    mkdir -p /opt/knx-logger /etc/knx-logger
    chown root:knx-logger /etc/knx-logger
    chmod 0750 /etc/knx-logger
-   cp MyKnxReader-2.0-jar-with-dependencies.jar /opt/knx-logger/knx-logger.jar
+   cp MyKnxReader-2.1-jar-with-dependencies.jar /opt/knx-logger/knx-logger.jar
    cp src/main/scripts/knx-send /opt/knx-logger/knx-send
    cp src/main/svcadm/knx-logger /lib/svc/method/knx-logger
    chmod 0555 /lib/svc/method/knx-logger /opt/knx-logger/knx-send
@@ -685,6 +686,15 @@ mvn verify -Dknx.test.jdbc.url='jdbc:mariadb://dbhost:3306/my_test?sslMode=disab
 
 For the multicast test, a loopback interface with multicast is necessary. Without it, the
 test is skipped.
+
+
+## Versions
+
+| Version | Content |
+|---|---|
+| 2.1 | HTTPS with PEM files (`-tc`, `-tk`) and reload of the certificate without a restart, certbot deploy hook, more than one bind address (`-hb`), wait for the database at the start (`-dw`), systemd unit with `jre-21` and `CAP_NET_BIND_SERVICE` |
+| 2.0 | REST API, web pages with live update, debug pages, `knx-send`, MariaDB Connector/J 4, Java 21, switch and dimmer pairs, operation as user `knx-logger` |
+| 1.x | Telegrams to MariaDB, search page |
 
 
 ## Known limits

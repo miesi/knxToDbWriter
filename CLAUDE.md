@@ -50,10 +50,10 @@ all tables in this database.
 Start the service on the Mac without a KNX bus (multicast on loopback):
 
 ```
-java -jar target/MyKnxReader-2.0-jar-with-dependencies.jar -m -i lo0 -a 1.1.250 \
+java -jar target/MyKnxReader-2.1-jar-with-dependencies.jar -m -i lo0 -a 1.1.250 \
   -j 'jdbc:mariadb://127.0.0.1:3306/knx_test?sslMode=disable' -u knx_test -pf <file> \
   -f src/test/resources/ga-sample.csv -hb 127.0.0.1 -hp 18980
-JAVA=java KNX_LOGGER_JAR=target/MyKnxReader-2.0-jar-with-dependencies.jar \
+JAVA=java KNX_LOGGER_JAR=target/MyKnxReader-2.1-jar-with-dependencies.jar \
   sh src/main/scripts/knx-send -m -i lo0 -a 1.1.23 -t 1.001 1/0/2 ein
 ```
 
