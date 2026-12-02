@@ -26,6 +26,8 @@ OpenJDK 21 is necessary.
 - [REST API](#rest-api)
 - [knx-send: send test telegrams](#knx-send-send-test-telegrams)
 - [Database](#database)
+- [HTTPS with Let's Encrypt](#https-with-lets-encrypt)
+- [Database at the start](#database-at-the-start)
 - [Log format](#log-format)
 - [Installation on Linux](#installation-on-linux)
 - [Installation on OmniOS](#installation-on-omnios)
@@ -96,10 +98,16 @@ Show all options with `java -jar knx-logger.jar -h`.
 | `-p` | empty | Database password. Other users can see it with `ps`. Use `-pf`. |
 | `-f` | `/etc/knx-logger/ga.csv` | ETS group address export |
 | `-cs` | `ISO-8859-1` | Character set of the group address file |
-| `-hb` | `0.0.0.0` | HTTP bind address. With `127.0.0.1`, only this host can connect. |
-| `-hp` | `8980` | HTTP port |
+| `-hb` | `0.0.0.0` | Bind addresses of the web server, with commas between them, for example `10.2.215.25,2001:470:1f0b:10cc::23:12`. With `127.0.0.1`, only this host can connect. |
+| `-hp` | `8980` | Port of the web server. With `-tc` and `-tk`, this port uses HTTPS. |
+| `-tc` | - | File with the TLS certificate chain (PEM), for example `fullchain.pem` from certbot. See [HTTPS](#https-with-lets-encrypt). |
+| `-tk` | - | File with the TLS private key (PEM, PKCS#8), for example `privkey.pem` from certbot |
+| `-dw` | `60` | Maximum time in seconds to wait for the database at the start. 0 = no wait. |
 | `-rm` | `6` | Retention time of the table `knx_log` in months |
 | `-d` | off | Write a debug message for each telegram |
+
+Use `-tc` and `-tk` together, or not at all. With the two options, the
+service gives HTTPS only. It does not give HTTP.
 
 The service has no authentication. Each device that can connect to the HTTP
 port can set the lights on and off. Use `-hb` or a firewall to limit the
@@ -423,6 +431,89 @@ without TLS refuses the connection. For a server on the same host, add
 configure TLS on the server.
 
 
+## HTTPS with Let's Encrypt
+
+With the options `-tc` and `-tk`, the web server uses HTTPS on the port `-hp`.
+The service does not give HTTP on a second port.
+
+- The certificate file contains the server certificate and the intermediate
+  certificates (PEM), for example `fullchain.pem`.
+- The key file contains the private key in PKCS#8 format (PEM, first line
+  `-----BEGIN PRIVATE KEY-----`). RSA and EC keys are possible. certbot
+  writes this format. The service does not accept the format PKCS#1
+  (`-----BEGIN RSA PRIVATE KEY-----`).
+- At the start, the service examines the two files. If it cannot read them,
+  or if the key is not the key of the certificate, the service stops with
+  exit code 1.
+- Each minute, the service examines the time of change and the size of the
+  two files. If they changed, the service reads them again and uses the new
+  certificate for new connections. No restart is necessary. If the new files
+  are not correct, the service keeps the old certificate, writes a warning
+  and tries again after one minute.
+
+### Example: ds10 with certbot
+
+The web server operates on its own name and its own IP addresses:
+
+| Item | Value |
+|---|---|
+| Name | `knx.bs.wzt.de.k2.ai` |
+| IPv4 | `10.2.215.25` (A record) |
+| IPv6 | `2001:470:1f0b:10cc::23:12` (AAAA record, reachable from the internet for the certbot HTTP challenge) |
+| Port | 443 |
+
+1. Add the two IP addresses to the network interface and the DNS records.
+2. Get the certificate. certbot operates its own web server on port 80 of
+   the IPv6 address (`--standalone`). Port 80 of this address must be free:
+
+   ```
+   certbot certonly --standalone --preferred-challenges http \
+       --http-01-address 2001:470:1f0b:10cc::23:12 -d knx.bs.wzt.de.k2.ai
+   ```
+
+3. Set the name of the certificate in `/etc/sysconfig/knx-logger`, and the
+   options:
+
+   ```
+   KNX_LOGGER_TLS_LINEAGE=/etc/letsencrypt/live/knx.bs.wzt.de.k2.ai
+   KNX_LOGGER_OPTS="... -hb 10.2.215.25,2001:470:1f0b:10cc::23:12 -hp 443 -tc /etc/knx-logger/tls/fullchain.pem -tk /etc/knx-logger/tls/privkey.pem"
+   ```
+
+4. Copy the certificate one time with the deploy hook of the RPM:
+
+   ```
+   RENEWED_LINEAGE=/etc/letsencrypt/live/knx.bs.wzt.de.k2.ai \
+       /etc/letsencrypt/renewal-hooks/deploy/knx-logger.sh
+   ```
+
+5. Restart the service: `systemctl restart knx-logger`
+
+The service operates as the user `knx-logger` and cannot read
+`/etc/letsencrypt/live` (the keys have mode 0600). The deploy hook
+`/etc/letsencrypt/renewal-hooks/deploy/knx-logger.sh` (from the RPM) copies
+the key and the certificate chain to `/etc/knx-logger/tls/` (owner root,
+group `knx-logger`, mode 0640). certbot starts the hook after each renewal.
+The hook does nothing for other certificates, and it does not restart the
+service. The service finds the new files in one minute.
+
+The systemd unit gives the capability `CAP_NET_BIND_SERVICE` to the service.
+Thus the user `knx-logger` can use port 443.
+
+
+## Database at the start
+
+At the start, the service waits for the database for a maximum of `-dw`
+seconds (default 60). It tries to connect each 5 seconds. Thus the service
+can start before MariaDB, for example after a reboot.
+
+- A connection error (no server on the port, network error) causes a new
+  try.
+- Other errors cause a stop immediately, for example an incorrect password
+  or an unknown database. A wait does not correct these errors.
+- If the database is not available after `-dw` seconds, the service stops
+  with exit code 1. systemd starts it again after 5 seconds.
+
+
 ## Log format
 
 The service writes one line in the format of RFC 5424 for each log message to
@@ -494,6 +585,15 @@ key=value pairs:
 
 If the KNX connection stops, the service stops. systemd starts it again
 after 5 seconds (`Restart=always`).
+
+The unit starts `/usr/lib/jvm/jre-21/bin/java`, not `/usr/bin/java`. On a
+host with more than one Java version, `/usr/bin/java` can point to an
+older version (`alternatives`). Then the service cannot start
+(`UnsupportedClassVersionError`).
+
+systemd stops the restarts if the service stops 5 times in 200 seconds.
+With the database wait (`-dw 60`), one failed start takes more than 60
+seconds. Thus systemd tries again until the database is available.
 
 
 ## Installation on OmniOS

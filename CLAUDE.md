@@ -18,8 +18,11 @@ The service operates on two hosts:
 | Linux | with RPM | `java-21-openjdk-headless` | multicast (`-m`) | systemd, `src/main/systemd/`, user `knx-logger` |
 
 On the two hosts, the service operates as the user `knx-logger`, not as
-root. Do not add a function that needs root (for example a port below
-1024).
+root. Do not add a function that only root can do. On Linux, the systemd unit
+gives only `CAP_NET_BIND_SERVICE` (HTTPS on port 443 on ds10).
+
+ds10 (Linux) uses HTTPS with a Let's Encrypt certificate (certbot). README.md,
+section "HTTPS with Let's Encrypt", has the procedure.
 
 Java 21 is the maximum, because OmniOS r151058 has no newer JDK. Do not use
 APIs after Java 21. The Maven build uses the compiler option `--release 21`.
@@ -64,8 +67,8 @@ Package `de.mieslinger.myknxreader`:
 | (root) | `KnxLogger`, `KnxLoggerService`, `Config`, `KnxSend` | main classes, start sequence, options |
 | `ga` | `GroupAddressFile`, `GaCatalog`, `GaEntry`, `DptIds`, `Pairing` | read the ETS export, find the switch pairs and dimmer pairs, put them together as lights |
 | `knx` | `CalimeroBus`, `KnxBus`, `DptCodec`, `Telegram`, `TelegramHub`, `ValueCache` | KNX connection, change of values to and from telegram data, telegram hub |
-| `db` | `Schema`, `DbWriter`, `TelegramStore`, `DbConfig` | tables, database writer, queries of the debug pages |
-| `web` | `WebServer`, `ApiServlet`, `PageServlet`, `Pages`, `DebugPages`, `LiveEvents`, `Json`, `Html` | Jetty 12, REST API, HTML pages, SSE |
+| `db` | `Schema`, `DbWriter`, `TelegramStore`, `DbConfig`, `DbWait` | tables, database writer, queries of the debug pages, wait for the database at the start |
+| `web` | `WebServer`, `ApiServlet`, `PageServlet`, `Pages`, `DebugPages`, `LiveEvents`, `Json`, `Html`, `PemKeys`, `TlsReloader` | Jetty 12, REST API, HTML pages, SSE, HTTPS with PEM files and reload without restart |
 | `log` | `Rfc5424Formatter`, `Kv`, `LogSetup` | log format RFC 5424 with key=value pairs |
 
 Flow of a telegram: `CalimeroBus` makes a `Telegram` and gives it to
@@ -140,6 +143,8 @@ the text. Do not use `{}` placeholders for own messages.
 - `FakeBus` replaces the KNX bus. `MulticastIT` uses KNXnet/IP routing with
   Calimero on the loopback interface.
 - Do `mvn verify` before each commit.
+- `src/test/resources/tls/` contains self-signed test certificates and keys
+  (CN=localhost, valid until 2126). They are for tests only.
 
 
 ## Pitfalls (VERIFIED)
@@ -166,8 +171,9 @@ the text. Do not use `{}` placeholders for own messages.
 
 ## Not tested
 
-- The systemd unit, the RPM scripts (`src/main/rpm/`, user `knx-logger`) and
-  the SMF method are not tested on a Linux or OmniOS host. The Mac has no
+- The systemd unit, the RPM scripts (`src/main/rpm/`, user `knx-logger`), the
+  certbot deploy hook and the SMF method are not tested on a Linux or OmniOS
+  host by the tests. The Mac has no
   systemd, no rpm and no SMF.
 - `app.js` is not tested in a browser by the tests. `ServiceIT` tests the
   HTML and the SSE stream, not the script.

@@ -15,19 +15,29 @@ Type=simple
 # KNX_LOGGER_OPTS and JAVA_OPTS. The values must not contain spaces, because
 # systemd divides $VAR at spaces and ignores quotation marks in the value.
 EnvironmentFile=/etc/sysconfig/knx-logger
-ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/knx-logger/knx-logger.jar $KNX_LOGGER_OPTS
+# jre-21 and not /usr/bin/java: on a host with more Java versions,
+# /usr/bin/java (alternatives) can point to an older version.
+ExecStart=/usr/lib/jvm/jre-21/bin/java $JAVA_OPTS -jar /opt/knx-logger/knx-logger.jar $KNX_LOGGER_OPTS
+# The JVM stops with exit code 143 after SIGTERM (systemctl stop). This is a
+# correct stop, not a failure.
+SuccessExitStatus=143
 # The service stops when the KNX connection closes. systemd starts it again.
+# At the start, the service waits for the database (option -dw, default 60 s).
+# Thus a failed start takes more than 60 s, and the limit of 5 starts in
+# 200 s does not stop the restarts while the database is not available.
 Restart=always
 RestartSec=5
 # The log lines have the format of RFC 5424 and start with <PRI>. Keep the
 # line as it is (journald removes a <N> prefix if this option is true).
 SyslogLevelPrefix=false
 # The RPM makes this system user (src/main/rpm/preinstall.sh). The user can
-# read /etc/knx-logger (group knx-logger). Multicast receive and the HTTP
-# port 8980 need no root privileges. A port below 1024 (-hp) does not
-# operate with this user.
+# read /etc/knx-logger (group knx-logger). Multicast receive needs no root
+# privileges.
 User=knx-logger
 Group=knx-logger
+# Only this capability: the user can bind a port below 1024 (HTTPS on 443).
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 # The service writes no files. These options do not make changes to the
 # configuration necessary.
 NoNewPrivileges=true

@@ -12,9 +12,23 @@
 # -u -pf    Database user. The password is in the first line of the file.
 #           Make the file: install -m 0600 /dev/null /etc/knx-logger/db.password
 # -f -cs    ETS group address export and its character set
-# -hb -hp   HTTP bind address and port. 127.0.0.1 = this host only.
+# -hb -hp   Bind addresses (separated by commas) and port of the web server.
+#           127.0.0.1 = this host only.
+# -tc -tk   TLS certificate chain and private key (PEM). With these options,
+#           the port uses HTTPS and the service gives no HTTP. The service
+#           reads changed files each minute, without a restart.
+#           Example: -hb 10.2.215.25,2001:470:1f0b:10cc::23:12 -hp 443
+#                    -tc /etc/knx-logger/tls/fullchain.pem
+#                    -tk /etc/knx-logger/tls/privkey.pem
+# -dw       Maximum time in seconds to wait for the database at the start
 # -rm       Retention time of the table knx_log in months
-KNX_LOGGER_OPTS="-m -i eth0 -a 1.1.250 -j jdbc:mariadb://localhost:3306/knx?sslMode=disable -u knx -pf /etc/knx-logger/db.password -f /etc/knx-logger/ga.csv -cs ISO-8859-1 -hb 0.0.0.0 -hp 8980 -rm 6"
+KNX_LOGGER_OPTS="-m -i eth0 -a 1.1.250 -j jdbc:mariadb://localhost:3306/knx?sslMode=disable -u knx -pf /etc/knx-logger/db.password -f /etc/knx-logger/ga.csv -cs ISO-8859-1 -hb 0.0.0.0 -hp 8980 -dw 60 -rm 6"
+
+# certbot certificate for -tc and -tk, for example
+# /etc/letsencrypt/live/knx.example.org. The certbot deploy hook
+# /etc/letsencrypt/renewal-hooks/deploy/knx-logger.sh copies the files of
+# this certificate to /etc/knx-logger/tls. Empty = the hook does nothing.
+KNX_LOGGER_TLS_LINEAGE=""
 
 # Options for the JVM, for example -Xmx256m. Empty = JVM defaults.
 JAVA_OPTS=""

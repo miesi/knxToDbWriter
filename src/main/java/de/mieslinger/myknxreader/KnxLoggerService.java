@@ -5,6 +5,7 @@
 package de.mieslinger.myknxreader;
 
 import de.mieslinger.myknxreader.db.DbConfig;
+import de.mieslinger.myknxreader.db.DbWait;
 import de.mieslinger.myknxreader.db.DbWriter;
 import de.mieslinger.myknxreader.db.Schema;
 import de.mieslinger.myknxreader.db.TelegramStore;
@@ -21,11 +22,13 @@ import de.mieslinger.myknxreader.knx.ValueCache;
 import de.mieslinger.myknxreader.log.Kv;
 import de.mieslinger.myknxreader.web.Addresses;
 import de.mieslinger.myknxreader.web.LiveEvents;
+import de.mieslinger.myknxreader.web.TlsReloader;
 import de.mieslinger.myknxreader.web.WebContext;
 import de.mieslinger.myknxreader.web.WebServer;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.HexFormat;
@@ -56,9 +59,12 @@ public final class KnxLoggerService implements AutoCloseable {
     private final LiveEvents live;
     private final WebServer web;
     private final WebContext context;
+    private final TlsReloader tls;
     private final CountDownLatch stopped = new CountDownLatch(1);
 
-    private KnxLoggerService(KnxBus bus, DbWriter dbWriter, LiveEvents live, WebServer web, WebContext context) {
+    private KnxLoggerService(KnxBus bus, DbWriter dbWriter, LiveEvents live, WebServer web, WebContext context,
+            TlsReloader tls) {
+        this.tls = tls;
         this.bus = bus;
         this.dbWriter = dbWriter;
         this.live = live;
@@ -85,9 +91,15 @@ public final class KnxLoggerService implements AutoCloseable {
                 "addresses", catalog.size(), "with_dpt", catalog.countWithDpt(),
                 "switch_pairs", pairing.count(Pairing.Kind.SWITCH), "dim_pairs", pairing.count(Pairing.Kind.DIM), "lights", pairing.lights().size(), "non_conformant", pairing.nonConformant().size()));
 
+        // Examine the TLS files before the wait for the database. Thus an
+        // incorrect file stops the start immediately.
+        List<String> hosts = cfg.bindAddresses();
+        TlsReloader tls = cfg.tlsEnabled() ? TlsReloader.create(Path.of(cfg.tlsCert), Path.of(cfg.tlsKey)) : null;
+
         DbConfig db = DbConfig.of(cfg.jdbcClass, cfg.jdbcUrl, cfg.dbUser, cfg.password());
         db.loadDriver();
         try {
+            DbWait.await(db, Duration.ofSeconds(Math.max(0, cfg.dbWaitSeconds)));
             Schema.ensure(db);
         } catch (SQLException e) {
             logger.error(Kv.msg("The service cannot prepare the database.", "url", db.safeUrl(),
@@ -113,13 +125,16 @@ public final class KnxLoggerService implements AutoCloseable {
                 cfg.gaFile, db.safeUrl(), cfg.retentionMonths, started, version, zone);
         WebServer web;
         try {
-            web = WebServer.start(cfg.httpBind, cfg.httpPort, ctx);
+            web = WebServer.start(hosts, cfg.httpPort, tls, ctx);
         } catch (Exception e) {
             dbWriter.stop();
             throw e;
         }
 
-        KnxLoggerService service = new KnxLoggerService(bus, dbWriter, live, web, ctx);
+        if (tls != null) {
+            tls.start();
+        }
+        KnxLoggerService service = new KnxLoggerService(bus, dbWriter, live, web, ctx, tls);
         try {
             bus.start(catalog, hub, onLinkLost);
         } catch (Exception e) {
@@ -183,6 +198,21 @@ public final class KnxLoggerService implements AutoCloseable {
     }
 
     /**
+     * @return the TCP ports of the web server, in the sequence of the bind
+     * addresses
+     */
+    public List<Integer> httpPorts() {
+        return web.ports();
+    }
+
+    /**
+     * @return the TLS configuration, empty for HTTP
+     */
+    public Optional<TlsReloader> tls() {
+        return Optional.ofNullable(tls);
+    }
+
+    /**
      * @return the parts of the service (tests)
      */
     public WebContext context() {
@@ -210,6 +240,9 @@ public final class KnxLoggerService implements AutoCloseable {
         bus.close();
         live.closeAll();
         web.close();
+        if (tls != null) {
+            tls.close();
+        }
         dbWriter.stop();
         stopped.countDown();
     }

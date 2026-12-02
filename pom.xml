@@ -245,6 +245,21 @@
                                     <mode>0750</mode>
                                 </entry>
                                 <entry>
+                                    <name>/etc/knx-logger/tls</name>
+                                    <directory>true</directory>
+                                    <user>root</user>
+                                    <group>knx-logger</group>
+                                    <mode>0750</mode>
+                                </entry>
+                                <entry>
+                                    <!-- copies the certbot files to /etc/knx-logger/tls -->
+                                    <name>/etc/letsencrypt/renewal-hooks/deploy/knx-logger.sh</name>
+                                    <file>src/main/rpm/certbot-deploy-hook.sh</file>
+                                    <user>root</user>
+                                    <group>root</group>
+                                    <mode>0755</mode>
+                                </entry>
+                                <entry>
                                     <name>/opt/knx-logger/knx-logger.jar</name>
                                     <file>target/MyKnxReader-${project.version}-jar-with-dependencies.jar</file>
                                     <user>root</user>
